@@ -77,10 +77,12 @@ void processSerial(){
 
             else if (strcmp(serialBuffer, "CAMERA:ONLINE") == 0) {
                 cameraOnline = true;
+                Serial.println("CAMERA ONLINE");
             }
 
             else if (strcmp(serialBuffer, "CAMERA:OFFLINE") == 0) {
                 cameraOnline = false;
+                Serial.println("CAMERA OFFLINE");
             }
 
             bufferIndex = 0;

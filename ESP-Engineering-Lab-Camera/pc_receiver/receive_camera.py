@@ -44,6 +44,9 @@ while True:
             continue
 
         wroom.write(b'CAMERA:ONLINE\n')  # Send the message to the WROOM
+        time.sleep(0.1)
+        response = wroom.readline().decode(errors="ignore").strip()
+        print("WROOM RESPONSE:", response)
         print("WROOM MODIFIED: camera online!")
         # Read IMAGE_END
         end_marker = ser.readline()
