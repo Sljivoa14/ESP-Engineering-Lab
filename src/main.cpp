@@ -177,6 +177,7 @@ void setup() {
     display.display();
 
     Serial.println("TEXT DRAW COMPLETE");
+    connectWiFi();
 }
 
 void loop() {
