@@ -5,6 +5,11 @@
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
 
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+bool wifiConnected = false;
+
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 
