@@ -15,12 +15,12 @@
 | ESP32-S3 + OV3660 COMMUNICATION  | 🟢         |
 |Separate USB serial ports | 🟢 |
 |Image capture and transfer |🟢  |
-| Wi-Fi                 | ⏳  (next)     |
-| Web server            | ⏳      |
-| ESP32-WROOM SYSTEM STATS        | ⏳   |
+| Wi-Fi                 |   🟢  |
+| Web server            | ⏳ (next)    |
+| ESP32-WROOM SYSTEM STATS  | 🟢   |
 | Image/stream          | ⏳      |
 | future component        | ⏳      |
 
 
 The WROOM OLED Command Center is working, and the merged ESP32-S3 Camera Node project has successfully compiled. 
-- Next step: Wi-Fi enabling
+- Next step: web server
