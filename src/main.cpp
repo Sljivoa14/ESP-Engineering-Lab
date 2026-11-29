@@ -1,14 +1,12 @@
-
+#include <secrets.h>
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
 
-const char* ssid = "YOUR_WIFI_NAME";
-const char* password = "YOUR_WIFI_PASSWORD";
-
-bool wifiConnected = false;
+const char* ssid = "REDACTED_WIFI_NAME";
+const char* password = "REDACTED_WIFI_PASSWORD";
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -28,15 +26,12 @@ int bufferIndex = 0;
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
 void showDashboard() {
-
     display.clearDisplay();
-
     display.setTextColor(SSD1306_WHITE);
     display.setTextSize(1);
 
     display.setCursor(0, 0);
     display.println("ESP ENGINEERING LAB");
-
     display.drawLine(0, 10, 127, 10, SSD1306_WHITE);
 
     display.setCursor(0, 14);
@@ -54,8 +49,14 @@ void showDashboard() {
     display.println(backendOnline ? "ONLINE" : "OFFLINE");
 
     display.setCursor(0, 44);
-    display.print("CAMERA: ");
-    display.println(cameraOnline ? "ONLINE" : "OFFLINE");
+    display.print("WIFI: ");
+    if (WiFi.status() == WL_CONNECTED) {
+        display.print("ONLINE ");
+        display.print(WiFi.RSSI()); //Received Signal Strength Indicator
+        display.println("dBm");
+    } else {
+        display.println("OFFLINE");
+    }
 
     display.setCursor(0, 56);
     display.println("[ SYSTEM READY ]");

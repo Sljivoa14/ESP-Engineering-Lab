@@ -5,8 +5,7 @@ import time
 PORT = "COM4" # will need modification
 BAUD = 115200
 
-ser = serial.Serial(PORT, BAUD, timeout=5)
-
+ser = serial.Serial('COM4', 115200, timeout=5)
 wroom = serial.Serial('COM6', 115200, timeout=1)  # Replace 'COM3' with the appropriate port for your system
 
 time.sleep(2)

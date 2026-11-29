@@ -1,13 +1,17 @@
 import serial
 import time
 
-wroom = serial.Serial('COM6', 115200, timeout=1)  # Replace 'COM3' with the appropriate port for your system
+print("Opening WROOM...")
+
+wroom = serial.Serial("COM6", 115200, timeout=2)
+
+print("WROOM PORT OPEN!")
 
 time.sleep(2)
 
-print("Connected to WROOM!")
+wroom.write(b"BACKEND:ONLINE\n")
 
-wroom.write(b'BACKEND:ONLINE\n')  # Send the message to the WROOM
-wroom.write(b'CAMERA:ONLINE\n')  # Send the message to the WROOM
+print("Message sent!")
 
-print("Status messages sent!")
+wroom.close()
+print("Port closed.")
