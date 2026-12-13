@@ -153,7 +153,14 @@ void setupWebServer(){
     });
 
     //system status page
-    
+    server.on("/status", HTTP_GET, [](){
+        String json = "{";
+        json += "\"status\":\"online\",";
+        json += "\"cpu_mhz\":" + String(getCpuFrequencyMhz()) + ",";
+        json += "\"free_heap\":" + String(ESP.getFreeHeap());
+        json += "}";
+        server.send(200, "application/json", json);
+    });
 }
 
 void setup() {
