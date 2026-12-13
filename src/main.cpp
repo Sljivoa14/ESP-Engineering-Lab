@@ -161,6 +161,22 @@ void setupWebServer(){
         json += "}";
         server.send(200, "application/json", json);
     });
+
+    //wifi diagnostics page
+    server.on("/wifi", HTTP_GET, [](){
+        String json = "{";
+        json += "\"connected\":true,";
+        json += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
+        json += "\"rssi\":" + String(WiFi.RSSI());
+        json += "}";
+        server.send(200, "application/json", json);
+    });
+
+    server.begin();
+
+    Serial.println("HTTP SEREVER STARTED !");
+    Serial.println("Open at: http://");
+    Serial.println(WiFi.localIP());
 }
 
 void setup() {
@@ -208,6 +224,10 @@ void setup() {
 
     Serial.println("TEXT DRAW COMPLETE");
     connectWiFi();
+
+    if(WiFi.status() == WL_CONNECTED){
+        setupWebServer();
+    }
 }
 
 void loop() {
