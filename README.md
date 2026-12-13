@@ -16,11 +16,12 @@
 |Separate USB serial ports | 🟢 |
 |Image capture and transfer |🟢  |
 | Wi-Fi                 |   🟢  |
-| Web server            | ⏳ (next)    |
+| Web server            |  🟢   |
 | ESP32-WROOM SYSTEM STATS  | 🟢   |
-| Image/stream          | ⏳      |
+| Image/stream          | ⏳ (next)     |
 | future component        | ⏳      |
+| next feature | ???!!! |
 
 
 The WROOM OLED Command Center is working, and the merged ESP32-S3 Camera Node project has successfully compiled. 
-- Next step: web server
+- Next step: Modifie the html page and project system stast woth live image/stream connected to the camera
