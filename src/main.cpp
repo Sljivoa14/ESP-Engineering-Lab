@@ -135,6 +135,27 @@ void connectWiFi() {
     }
 }
 
+void setupWebServer(){
+    // Homepage
+    server.on("/", HTTP_GET, []() {
+        server.send(200, "text/html",
+            "<html>"
+            "<head><title>ESP Engineering Lab</title></head>"
+            "<body>"
+            "<h1>ESP ENGINEERING LAB</h1>"
+            "<h2>ESP32 is ONLINE!</h2>"
+            "<p>HTTP server working successfully.</p>"
+            "<a href='/status'>System Status</a><br>"
+            "<a href='/wifi'>WiFi Diagnostics</a>"
+            "</body>"
+            "</html>"
+        );
+    });
+
+    //system status page
+    
+}
+
 void setup() {
     Serial.begin(115200);
     delay(1000);
