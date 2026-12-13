@@ -233,6 +233,8 @@ void setup() {
 void loop() {
     processSerial();
 
+    server.handleClient();
+
     if (millis() - lastRefresh >= 1000) {
         lastRefresh = millis();
         showDashboard();
