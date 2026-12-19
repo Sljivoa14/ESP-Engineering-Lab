@@ -138,19 +138,260 @@ void connectWiFi() {
 void setupWebServer(){
     // Homepage
     server.on("/", HTTP_GET, []() {
-        server.send(200, "text/html",
-            "<html>"
-            "<head><title>ESP Engineering Lab</title></head>"
-            "<body>"
-            "<h1>ESP ENGINEERING LAB</h1>"
-            "<h2>ESP32 is ONLINE!</h2>"
-            "<p>HTTP server working successfully.</p>"
-            "<a href='/status'>System Status</a><br>"
-            "<a href='/wifi'>WiFi Diagnostics</a>"
-            "</body>"
-            "</html>"
-        );
-    });
+         server.send(200, "text/html", R"rawliteral(
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESP Engineering Lab</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080d16;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 24px 7%;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .logo span {
+            color: #22c55e;
+        }
+
+        .status {
+            color: #22c55e;
+            font-size: 13px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 50px auto;
+            padding: 0 25px;
+        }
+
+        .welcome {
+            margin-bottom: 35px;
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #94a3b8;
+        }
+
+        .section-title {
+            margin-bottom: 18px;
+            font-size: 17px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .card {
+            background: #111827;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 24px;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #22c55e;
+            transform: translateY(-3px);
+        }
+
+        .card-label {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .card-value {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .online {
+            color: #22c55e;
+        }
+
+        .camera {
+            margin-top: 35px;
+        }
+
+        .camera-preview {
+            background: #111827;
+            border: 1px dashed #334155;
+            border-radius: 12px;
+            min-height: 220px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #64748b;
+            text-align: center;
+            padding: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+
+        <div class="logo">
+            ESP <span>ENGINEERING</span> LAB
+        </div>
+
+        <div class="status">
+            ● SYSTEM ONLINE
+        </div>
+
+    </header>
+
+    <main>
+
+        <section class="welcome">
+
+            <h1>Engineering Dashboard</h1>
+
+            <p>
+                Embedded systems monitoring and network diagnostics.
+            </p>
+
+        </section>
+
+        <h2 class="section-title">System Overview</h2>
+
+        <section class="grid">
+
+            <div class="card">
+                <div class="card-label">SYSTEM STATUS</div>
+                <div class="card-value online">ONLINE</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">CPU FREQUENCY</div>
+                <div class="card-value" id="cpu">-- MHz</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">FREE HEAP</div>
+                <div class="card-value" id="heap">-- KB</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">WIFI SIGNAL</div>
+                <div class="card-value" id="rssi">-- dBm</div>
+            </div>
+
+        </section>
+
+        <section class="camera">
+
+            <h2 class="section-title">Camera Module</h2>
+
+            <div class="camera-preview">
+
+                <div>
+                    <h3>CAMERA FEED</h3>
+                    <br>
+                    <p>Camera stream will appear here.</p>
+                    <p>ESP32-S3 connection pending.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        ESP ENGINEERING LAB | EMBEDDED SYSTEMS PROJECT
+    </footer>
+
+    <script>
+
+        async function updateDashboard() {
+
+            try {
+
+                const response = await fetch('/status');
+                const data = await response.json();
+
+                document.getElementById('cpu').textContent =
+                    data.cpu_mhz + ' MHz';
+
+                document.getElementById('heap').textContent =
+                    Math.round(data.free_heap / 1024) + ' KB';
+
+            } catch (error) {
+                console.log('Status update failed');
+            }
+
+            try {
+
+                const response = await fetch('/wifi');
+                const data = await response.json();
+
+                document.getElementById('rssi').textContent =
+                    data.rssi + ' dBm';
+
+            } catch (error) {
+                console.log('WiFi update failed');
+            }
+
+        }
+
+        updateDashboard();
+        setInterval(updateDashboard, 3000);
+
+    </script>
+
+</body>
+
+</html>
+
+    )rawliteral");
+});
 
     //system status page
     server.on("/status", HTTP_GET, [](){
