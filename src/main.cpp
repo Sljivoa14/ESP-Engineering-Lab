@@ -498,7 +498,10 @@ void setup() {
     display.display();
 
     Serial.println("TEXT DRAW COMPLETE");
+
     connectWiFi();
+
+    updateWifiMetrics();
 
     if(WiFi.status() == WL_CONNECTED){
         setupWebServer();
@@ -506,25 +509,29 @@ void setup() {
 }
 
 void loop() {
-    processSerial();
 
+    processSerial();
     server.handleClient();
 
-    if (millis() - lastRefresh >= 1000) { // 1 second interval
-        lastRefresh = millis();
+    // Update WiFi metrics every second
+    if (millis() - lastWiFiSample >= 1000) {
+        lastWiFiSample = millis();
+        updateWifiMetrics();
+    }
 
+
+    if (millis() - lastRefresh >= 1000) {
+        lastRefresh = millis();
         showDashboard();
     }
 
-    if(millis() - lastRefresh >= 1000){ // 1 second
-        lastRefresh = millis();
-
-        showDashboard();
-    }
 }
+
 
 /*
 
+
+throughput formula = Mbps = (bytes * 8) / (time in seconds * 1,000,000)
 
 
 NETWORK LAB
