@@ -15,6 +15,12 @@ WebServer server(80);
 #define OLED_SDA 21
 #define OLED_SCL 22
 
+int currentRSSI = 0;                //Stores the latest RSSI measurement.
+bool rssiValid = false;             //Tells whether we have a valid measurement.
+
+unsigned long lastWiFiSample = 0;   //Tracks when we last measured the signal.
+unsigned long WiFiSampleId = 0;     // increments each time we take a new sample, used to track if the sample is still valid.
+
 bool backendOnline = false;
 bool cameraOnline = false;
 bool wifiConnected = false;
@@ -51,11 +57,13 @@ void showDashboard() {
 
     display.setCursor(0, 44);
     display.print("WIFI: ");
-    if (WiFi.status() == WL_CONNECTED) {
+
+    if (wifiConnected && rssiValid) {
         display.print("ONLINE ");
-        display.print(WiFi.RSSI()); //Received Signal Strength Indicator
+        display.print(currentRSSI); //Received Signal Strength Indicator
         display.println("dBm");
-    } else {
+    } 
+    else {
         display.println("OFFLINE");
     }
 
@@ -132,6 +140,21 @@ void connectWiFi() {
         wifiConnected = false;
 
         Serial.println("\nWIFI CONNECTION FAILED");
+    }
+}
+
+void updateWifiMetrics(){
+    if (WiFi.status() == WL_CONNECTED){
+        wifiConnected = true;
+
+        currentRSSI = WiFi.RSSI();
+        rssiValid = true;
+
+        WiFiSampleId++;
+
+    } else{
+        wifiConnected = false;
+        rssiValid = false;
     }
 }
 
