@@ -405,7 +405,7 @@ void setupWebServer(){
         }
 
         updateDashboard();
-        setInterval(updateDashboard, 3000);
+        setInterval(updateDashboard, 1000);
 
     </script>
 
@@ -429,10 +429,21 @@ void setupWebServer(){
     //wifi diagnostics page
     server.on("/wifi", HTTP_GET, [](){
         String json = "{";
-        json += "\"connected\":true,";
-        json += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
-        json += "\"rssi\":" + String(WiFi.RSSI());
+        json += "\"connected\":";
+        json += wifiConnected ? "true" : "false";
+
+        json += ",\"ip\":\"";
+        json += WiFi.localIP().toString();
+        json += "\"";
+
+        json += ",\"rssi\":";
+        json += rssiValid ? String(currentRSSI) : "null";
+        
+        json += ",\"sample_id\":";
+        json += String(WiFiSampleId);
+
         json += "}";
+
         server.send(200, "application/json", json);
     });
 
@@ -499,29 +510,21 @@ void loop() {
 
     server.handleClient();
 
-    if (millis() - lastRefresh >= 1000) {
+    if (millis() - lastRefresh >= 1000) { // 1 second interval
         lastRefresh = millis();
+
+        showDashboard();
+    }
+
+    if(millis() - lastRefresh >= 1000){ // 1 second
+        lastRefresh = millis();
+
         showDashboard();
     }
 }
 
 /*
 
-
-
-
-A NEW FILE STRUCTRE:
-│
-├── ESP-Engineering-Lab-WROOM/
-│   ├── platformio.ini
-│   └── src/
-│       └── main.cpp
-│
-└── ESP-Engineering-Lab-Camera/
-    ├── platformio.ini
-    └── src/
-        └── main.cpp     <-    FRAME CAPTURE WORKS !!!
-                                NEXT PART: CONECTNING THE ESPWROOM WITH THE ESP32S3
 
 
 NETWORK LAB
@@ -554,7 +557,7 @@ ESP ENGINEERING LAB
 │ CPU: 240 MHz   │
 │ HEAP: 287 KB   │
 │ PSRAM: 8 MB    │
-│ WiFi: OFF      │
+│ WiFi: ON       │
 │                │
 │ [SYSTEM READY] │
 └────────────────┘
