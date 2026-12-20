@@ -178,7 +178,7 @@ void runDownloadTest(){
 
     HTTPClient http;
 
-    const char* testUrl = "http://speedtest.tele2.net/1MB.zip"; // 1MB test file
+    const char* testUrl = "http://yourIP:8000/1MB.bin"; // 1MB test file
 
     http.setTimeout(5000); // 5 seconds timeout
 
@@ -189,12 +189,16 @@ void runDownloadTest(){
 
     unsigned long startTime = millis();
     int httpCode = http.GET();
+    Serial.printf("[DOWNLOAD] HTTP code: %d\n", httpCode);
+    Serial.printf("[DOWNLOAD] Error: %s\n",
+            http.errorToString(httpCode).c_str());
 
     if (httpCode == HTTP_CODE_OK) {
 
         WiFiClient* stream = http.getStreamPtr();
 
         int contentLength = http.getSize();
+        Serial.printf("[DOWNLOAD] Content length: %d\n", contentLength);
 
         uint8_t buffer[1024];  //downloading, create a 1 KB temporary buffer. The ESP32 reads incoming data in chunks instead of storing the entire file in RAM.
 
@@ -226,6 +230,8 @@ void runDownloadTest(){
         }
 
         unsigned long elapsed = millis() - startTime; // calculating how long the download took time
+        Serial.printf("[DOWNLOAD] Bytes received: %lu\n", downloadBytes);
+        Serial.printf("[DOWNLOAD] Time elapsed: %lu ms\n", elapsed);
 
         if (downloadBytes > 0 && elapsed > 0 &&
             (contentLength <= 0 ||
