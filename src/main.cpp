@@ -28,11 +28,24 @@ bool wifiConnected = false;
 
 unsigned long lastRefresh = 0;
 
-//download speed test
+// DOWNLOAD TEST
 float downloadSpeedMbps = 0.0;
+
 bool downloadTestRunning = false;
 bool downloadTestValid = false;
-unsigned long downloadBytes = 0; 
+
+unsigned long downloadBytes = 0;
+unsigned long downloadElapsedMs = 0;
+
+int downloadHttpCode = 0;
+int downloadContentLength = 0;
+
+int downloadWiFiStatus = 0;
+
+String downloadError = "";
+String downloadTargetUrl = "";
+String downloadESPIP = "";
+String downloadLog = "";
 
 char serialBuffer[64];
 int bufferIndex = 0;
@@ -165,42 +178,96 @@ void updateWifiMetrics(){
     }
 }
 
-void runDownloadTest(){
+void addDownloadLog(String message) {
+
+    Serial.println(message);
+
+    downloadLog += message + "\n";
+
+    // Keep the log from growing indefinitely
+    if (downloadLog.length() > 3000) {
+        downloadLog.remove(0, 1000);
+    }
+}
+
+
+void runDownloadTest() {
+
     downloadTestRunning = true;
     downloadTestValid = false;
+
     downloadBytes = 0;
     downloadSpeedMbps = 0.0;
+    downloadElapsedMs = 0;
 
-    if(WiFi.status() != WL_CONNECTED){
+    downloadHttpCode = 0;
+    downloadContentLength = 0;
+
+    downloadError = "";
+    downloadLog = "";
+
+    downloadWiFiStatus = WiFi.status();
+
+    downloadESPIP = WiFi.localIP().toString();
+
+    const char* testUrl = "http://YOUR-PC-IP:8000/1MB.bin"; 
+
+    addDownloadLog("[DOWNLOAD] Starting test...");
+
+    addDownloadLog("[DOWNLOAD] Target: " + downloadTargetUrl);
+
+    addDownloadLog("[DOWNLOAD] WiFi status: " + String(downloadWiFiStatus));
+
+    addDownloadLog("[DOWNLOAD] ESP32 IP: " + downloadESPIP);
+
+    if (downloadWiFiStatus != WL_CONNECTED) {
+
+        downloadError = "WiFi disconnected";
+
+        addDownloadLog("[DOWNLOAD] ERROR: WiFi disconnected");
+
         downloadTestRunning = false;
         return;
     }
 
     HTTPClient http;
 
-    const char* testUrl = "http://yourIP:8000/1MB.bin"; // 1MB test file
+    http.setTimeout(5000);
 
-    http.setTimeout(5000); // 5 seconds timeout
+    if (!http.begin(downloadTargetUrl)) {
 
-    if(!http.begin(testUrl)){
+        downloadError = "HTTP initialization failed";
+
+        addDownloadLog("[DOWNLOAD] ERROR: HTTP initialization failed");
+
         downloadTestRunning = false;
         return;
     }
 
     unsigned long startTime = millis();
-    int httpCode = http.GET();
-    Serial.printf("[DOWNLOAD] HTTP code: %d\n", httpCode);
-    Serial.printf("[DOWNLOAD] Error: %s\n",
-            http.errorToString(httpCode).c_str());
 
-    if (httpCode == HTTP_CODE_OK) {
+    downloadHttpCode = http.GET();
+
+    addDownloadLog("[DOWNLOAD] HTTP code: " + String(downloadHttpCode));
+
+    if (downloadHttpCode < 0) {
+
+        downloadError = http.errorToString(downloadHttpCode);
+
+        addDownloadLog("[DOWNLOAD] Error: " + downloadError);
+
+    }
+
+    if (downloadHttpCode == HTTP_CODE_OK) {
 
         WiFiClient* stream = http.getStreamPtr();
 
-        int contentLength = http.getSize();
-        Serial.printf("[DOWNLOAD] Content length: %d\n", contentLength);
+        downloadContentLength = http.getSize();
 
-        uint8_t buffer[1024];  //downloading, create a 1 KB temporary buffer. The ESP32 reads incoming data in chunks instead of storing the entire file in RAM.
+        addDownloadLog("[DOWNLOAD] Content length: " +
+                       String(downloadContentLength));
+
+        uint8_t buffer[1024];
 
         stream->setTimeout(1000);
 
@@ -223,25 +290,45 @@ void runDownloadTest(){
                 delay(1);
             }
 
-            if (contentLength > 0 &&
-                downloadBytes >= (unsigned long)contentLength) {
+            if (downloadContentLength > 0 &&
+                downloadBytes >= (unsigned long)downloadContentLength) {
                 break;
             }
         }
 
-        unsigned long elapsed = millis() - startTime; // calculating how long the download took time
-        Serial.printf("[DOWNLOAD] Bytes received: %lu\n", downloadBytes);
-        Serial.printf("[DOWNLOAD] Time elapsed: %lu ms\n", elapsed);
+        downloadElapsedMs = millis() - startTime;
 
-        if (downloadBytes > 0 && elapsed > 0 &&
-            (contentLength <= 0 ||
-             downloadBytes >= (unsigned long)contentLength)) {
+        addDownloadLog("[DOWNLOAD] Bytes received: " +
+                       String(downloadBytes));
 
-            downloadSpeedMbps = (downloadBytes * 8.0) / elapsed / 1000.0; // formulta for calculating download speed in Mbps (approximatly)
+        addDownloadLog("[DOWNLOAD] Time elapsed: " +
+                       String(downloadElapsedMs) + " ms");
+
+        if (downloadBytes > 0 &&
+            downloadElapsedMs > 0 &&
+            (downloadContentLength <= 0 ||
+             downloadBytes >= (unsigned long)downloadContentLength)) {
+
+            downloadSpeedMbps =
+                (downloadBytes * 8.0) / downloadElapsedMs / 1000.0;
+
             downloadTestValid = true;
+
+            addDownloadLog("[DOWNLOAD] Speed: " +
+                           String(downloadSpeedMbps, 2) + " Mbps");
+
+            addDownloadLog("[DOWNLOAD] TEST COMPLETED SUCCESSFULLY");
+
+        } else {
+
+            downloadError = "Incomplete download";
+
+            addDownloadLog("[DOWNLOAD] ERROR: Incomplete download");
         }
     }
+
     http.end();
+
     downloadTestRunning = false;
 }
 
@@ -534,17 +621,354 @@ void setupWebServer(){
         server.send(200, "application/json", json);
     });
 
-    server.on("/download-test", HTTP_GET, []() {
+    
 
-    runDownloadTest();
+    server.on("/download-test", HTTP_GET, []()
+              { server.send(200, "text/html", R"rawliteral(
 
-    String json = "{";
+    <!DOCTYPE html>
+    <html lang="en">
+
+    <head>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>Network Diagnostics | ESP Engineering Lab</title>
+
+    <style>
+
+    * { 
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background: #080d16;
+        color: #e5e7eb;
+        font-family: Arial, sans-serif;
+        padding: 30px;
+    }
+
+    header {
+        border-bottom: 1px solid #263449;
+        padding-bottom: 20px;
+        margin-bottom: 35px;
+    }
+
+    .logo {
+        font-size: 20px;
+        font-weight: bold;
+        letter-spacing: 2px;
+    }
+
+    .logo span {
+        color: #22c55e;
+    }
+
+    .subtitle {
+        color: #94a3b8;
+        margin-top: 12px;
+    }
+
+    .main {
+        max-width: 1100px;
+        margin: auto;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+    }
+
+    .description {
+        color: #94a3b8;
+        margin-bottom: 30px;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 18px;
+    }
+
+    .card {
+        background: #111827;
+        border: 1px solid #263449;
+        border-radius: 12px;
+        padding: 23px;
+    }
+
+    .label {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-bottom: 15px;
+    }
+
+    .value {
+        font-size: 25px;
+        font-weight: bold;
+        overflow-wrap: anywhere;
+    }
+
+    .green {
+        color: #22c55e;
+    }
+
+    .red {
+        color: #ef4444;
+    }
+
+    button {
+        background: #16a34a;
+        color: white;
+        border: none;
+        padding: 14px 25px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        margin: 25px 0;
+    }
+
+    button:hover {
+        background: #15803d;
+    }   
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+    }
+
+    .logs {
+        background: #050a12;
+        border: 1px solid #263449;
+        border-radius: 12px;
+        padding: 22px;
+        margin-top: 20px;
+    }
+
+    .logs h2 {
+        margin-bottom: 18px;
+    }
+
+    pre {
+        color: #22c55e;
+        font-family: Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    footer {
+        text-align: center;
+        color: #64748b;
+        margin-top: 40px;
+        font-size: 12px;
+    }   
+
+    </style>
+
+    </head>
+
+    <body>
+
+        <header>
+
+            <div class="logo">
+                ESP <span>ENGINEERING</span> LAB
+            </div>
+
+            <div class="subtitle">
+                NETWORKDIAGNOSTICS MODULE
+            </div>
+
+        </header>
+
+    <main>
+
+        <h1>Download Speed Test</h1>
+
+        <p class="description">
+            ESP32 network throughput measurement and diagnostics.
+        </p>
+
+        <section class="grid">
+
+<div class="card">
+<div class="label">TEST STATUS</div>
+<div class="value" id="valid">NOT TESTED</div>
+</div>
+
+<div class="card">
+<div class="label">DOWNLOAD SPEED</div>
+<div class="value green" id="speed">-- Mbps</div>
+</div>
+
+<div class="card">
+<div class="label">DATA RECEIVED</div>
+<div class="value" id="bytes">--</div>
+</div>
+
+<div class="card">
+<div class="label">EXPECTED SIZE</div>
+<div class="value" id="length">--</div>
+</div>
+
+<div class="card">
+<div class="label">HTTP RESPONSE</div>
+<div class="value" id="http">--</div>
+</div>
+
+<div class="card">
+<div class="label">ELAPSED TIME</div>
+<div class="value" id="time">-- ms</div>
+</div>
+
+<div class="card">
+<div class="label">WIFI STATUS</div>
+<div class="value" id="wifi">--</div>
+</div>
+
+<div class="card">
+<div class="label">ESP32 IP</div>
+<div class="value" id="ip">--</div>
+</div>
+
+<div class="card">
+<div class="label">HTTP ERROR</div>
+<div class="value" id="error">None</div>
+</div>
+
+<div class="card">
+<div class="label">DOWNLOAD TARGET</div>
+<div class="value" id="target" style="font-size:13px">--</div>
+</div>
+
+</section>
+
+<button id="runButton" onclick="runTest()">
+RUN TEST
+</button>
+
+<section class="logs">
+
+<h2>LIVE DIAGNOSTICS / SERIAL LOG</h2>
+
+<pre id="logs">Waiting for test...</pre>
+
+</section>
+
+</main>
+
+<footer>
+ESP ENGINEERING LAB | NETWORK MONITORING
+</footer>
+
+<script>
+
+async function runTest() {
+
+    const button = document.getElementById("runButton");
+
+    button.disabled = true;
+    button.textContent = "TEST RUNNING...";
+
+    document.getElementById("logs").textContent =
+        "Connecting to ESP32...";
+
+    try {
+
+        const response = await fetch("/download-test/run");
+
+        const data = await response.json();
+
+        document.getElementById("valid").textContent =
+            data.valid ? "SUCCESS" : "FAILED";
+
+        document.getElementById("valid").className =
+            data.valid ? "value green" : "value red";
+
+        document.getElementById("speed").textContent =
+            data.speed_mbps + " Mbps";
+
+        document.getElementById("bytes").textContent =
+            data.bytes.toLocaleString() + " bytes";
+
+        document.getElementById("length").textContent =
+            data.content_length.toLocaleString() + " bytes";
+
+        document.getElementById("http").textContent =
+            data.http_code;
+
+        document.getElementById("time").textContent =
+            data.elapsed_ms + " ms";
+
+        document.getElementById("wifi").textContent =
+            data.wifi_connected ? "CONNECTED" : "DISCONNECTED";
+
+        document.getElementById("ip").textContent =
+            data.esp_ip;
+
+        document.getElementById("error").textContent =
+            data.error || "None";
+
+        document.getElementById("target").textContent =
+            data.target;
+
+        document.getElementById("logs").textContent =
+            data.logs;
+
+    } catch(error) {
+
+        document.getElementById("logs").textContent =
+            "ERROR: Could not communicate with ESP32.\n" + error;
+
+    }
+
+    button.disabled = false;
+    button.textContent = "RUN TEST AGAIN";
+}
+
+</script>
+
+</body>
+</html>
+        
+
+)rawliteral"); });
+
+    server.on("/download-test/run", HTTP_GET, []() {
+
+        runDownloadTest();
+
+        String json = "{";
+
         json += "\"valid\":" + String(downloadTestValid ? "true" : "false") + ",";
         json += "\"speed_mbps\":" + String(downloadSpeedMbps, 2) + ",";
-        json += "\"bytes\":" + String(downloadBytes);
-        json += "}";
+        json += "\"bytes\":" + String(downloadBytes) + ",";
+        json += "\"content_length\":" + String(downloadContentLength) + ",";
+        json += "\"http_code\":" + String(downloadHttpCode) + ",";
+        json += "\"elapsed_ms\":" + String(downloadElapsedMs) + ",";
+        json += "\"wifi_connected\":" + String(downloadWiFiStatus == WL_CONNECTED ? "true" : "false") + ",";
+        json += "\"esp_ip\":\"" + downloadESPIP + "\",";
+        json += "\"target\":\"" + downloadTargetUrl + "\",";
+        json += "\"error\":\"" + downloadError + "\",";
+        json += "\"logs\":\"";
 
-        server.send(200, "application/json", json); 
+        String escapedLogs = downloadLog;
+
+        escapedLogs.replace("\\", "\\\\");
+        escapedLogs.replace("\"", "\\\"");
+        escapedLogs.replace("\n", "\\n");
+        escapedLogs.replace("\r", "");
+
+        json += escapedLogs;
+
+        json += "\"}";
+
+        server.send(200, "application/json", json);
+
     });
 
     server.begin();
