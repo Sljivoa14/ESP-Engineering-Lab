@@ -4,6 +4,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
+#include <HTTPClient.h>
 
 #include <WebServer.h>
 
@@ -26,6 +27,12 @@ bool cameraOnline = false;
 bool wifiConnected = false;
 
 unsigned long lastRefresh = 0;
+
+//download speed test
+float downloadSpeedMbps = 0.0;
+bool downloadTestRunning = false;
+bool downloadTestValid = false;
+unsigned long downloadBytes = 0; 
 
 char serialBuffer[64];
 int bufferIndex = 0;
@@ -532,6 +539,22 @@ void loop() {
 
 
 throughput formula = Mbps = (bytes * 8) / (time in seconds * 1,000,000)
+
+
+| Component             | Status |
+| ESP32-WROOM           | Working |
+| OLED display          | Working |
+| Wi-Fi connection      | Working |
+| RSSI monitoring       | Working |
+| HTTP server           | Working |
+| Web dashboard         | Working |
+| CPU monitoring        | Working |
+| Heap monitoring       | Working |
+| Download measurement  | Not implemented |
+| Upload measurement    | Not implemented |
+| Latency measurement   | Not implemented |
+| Camera capture        | Previously working |
+| Live streaming        | Pending   |
 
 
 NETWORK LAB
