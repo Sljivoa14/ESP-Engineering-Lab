@@ -66,18 +66,3 @@ The long-term goal is to build a connected engineering lab where multiple ESP32 
 
 The Command Center is being developed to monitor three important network metrics.
 
-### 1. Wi-Fi Signal Strength (RSSI)
-
-RSSI measures the received Wi-Fi signal strength in dBm.
-
-Examples:
-
-- `-40 dBm`: Excellent signal
-- `-60 dBm`: Good signal
-- `-70 dBm`: Weaker signal
-- `-80 dBm`: Poor signal
-
-The ESP32 periodically retrieves RSSI using:
-
-```cpp
-WiFi.RSSI();
