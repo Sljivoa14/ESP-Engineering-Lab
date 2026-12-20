@@ -528,6 +528,19 @@ void setupWebServer(){
         server.send(200, "application/json", json);
     });
 
+    server.on("/download-test", HTTP_GET, []() {
+
+    runDownloadTest();
+
+    String json = "{";
+        json += "\"valid\":" + String(downloadTestValid ? "true" : "false") + ",";
+        json += "\"speed_mbps\":" + String(downloadSpeedMbps, 2) + ",";
+        json += "\"bytes\":" + String(downloadBytes);
+        json += "}";
+
+        server.send(200, "application/json", json); 
+    });
+
     server.begin();
 
     Serial.println("HTTP SEREVER STARTED !");
