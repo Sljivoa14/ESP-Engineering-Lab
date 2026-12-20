@@ -165,6 +165,80 @@ void updateWifiMetrics(){
     }
 }
 
+void runDownloadTest(){
+    downloadTestRunning = true;
+    downloadTestValid = false;
+    downloadBytes = 0;
+    downloadSpeedMbps = 0.0;
+
+    if(WiFi.status() != WL_CONNECTED){
+        downloadTestRunning = false;
+        return;
+    }
+
+    HTTPClient http;
+
+    const char* testUrl = "http://speedtest.tele2.net/1MB.zip"; // 1MB test file
+
+    http.setTimeout(5000); // 5 seconds timeout
+
+    if(!http.begin(testUrl)){
+        downloadTestRunning = false;
+        return;
+    }
+
+    unsigned long startTime = millis();
+    int httpCode = http.GET();
+
+    if (httpCode == HTTP_CODE_OK) {
+
+        WiFiClient* stream = http.getStreamPtr();
+
+        int contentLength = http.getSize();
+
+        uint8_t buffer[1024];  //downloading, create a 1 KB temporary buffer. The ESP32 reads incoming data in chunks instead of storing the entire file in RAM.
+
+        stream->setTimeout(1000);
+
+        while ((http.connected() || stream->available()) &&
+               millis() - startTime < 20000) {
+
+            int availableBytes = stream->available();
+
+            if (availableBytes > 0) {
+
+                int bytesToRead = min(availableBytes, (int)sizeof(buffer));
+
+                int bytesRead = stream->readBytes(buffer, bytesToRead);
+
+                if (bytesRead > 0) {
+                    downloadBytes += bytesRead;
+                }
+
+            } else {
+                delay(1);
+            }
+
+            if (contentLength > 0 &&
+                downloadBytes >= (unsigned long)contentLength) {
+                break;
+            }
+        }
+
+        unsigned long elapsed = millis() - startTime; // calculating how long the download took time
+
+        if (downloadBytes > 0 && elapsed > 0 &&
+            (contentLength <= 0 ||
+             downloadBytes >= (unsigned long)contentLength)) {
+
+            downloadSpeedMbps = (downloadBytes * 8.0) / elapsed / 1000.0; // formulta for calculating download speed in Mbps (approximatly)
+            downloadTestValid = true;
+        }
+    }
+    http.end();
+    downloadTestRunning = false;
+}
+
 void setupWebServer(){
     // Homepage
     server.on("/", HTTP_GET, []() {
