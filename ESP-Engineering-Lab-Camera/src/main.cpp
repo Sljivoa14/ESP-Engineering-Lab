@@ -30,14 +30,14 @@ bool initCamera() {
     config.ledc_channel = LEDC_CHANNEL_0;
     config.ledc_timer = LEDC_TIMER_0;
 
-    config.pin_d0 = 11;
-    config.pin_d1 = 9;
-    config.pin_d2 = 8;
-    config.pin_d3 = 10;
-    config.pin_d4 = 12;
-    config.pin_d5 = 18;
-    config.pin_d6 = 17;
-    config.pin_d7 = 16;
+    config.pin_d0 = Y2_GPIO_NUM;
+    config.pin_d1 = Y3_GPIO_NUM;
+    config.pin_d2 = Y4_GPIO_NUM;
+    config.pin_d3 = Y5_GPIO_NUM;
+    config.pin_d4 = Y6_GPIO_NUM;
+    config.pin_d5 = Y7_GPIO_NUM;
+    config.pin_d6 = Y8_GPIO_NUM;
+    config.pin_d7 = Y9_GPIO_NUM;
 
     config.pin_xclk = XCLK_GPIO_NUM;
     config.pin_pclk = PCLK_GPIO_NUM;
@@ -125,7 +125,7 @@ void setup() {
       Serial.write(fb->buf, fb->len);
       Serial.flush();
       //img finished
-      Serial.println("\nIMAGE_END");
+      Serial.println("IMAGE_END");
 
       esp_camera_fb_return(fb);
 
