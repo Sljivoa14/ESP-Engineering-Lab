@@ -210,7 +210,7 @@ void runDownloadTest() {
 
     downloadESPIP = WiFi.localIP().toString();
 
-    const char* testUrl = DOWNLOAD_TEST_URL; 
+    downloadTargetUrl = DOWNLOAD_TEST_URL; 
 
     addDownloadLog("[DOWNLOAD] Starting test...");
 
@@ -333,9 +333,10 @@ void runDownloadTest() {
 }
 
 void setupWebServer(){
-    // Homepage
-    server.on("/", HTTP_GET, []() {
-         server.send(200, "text/html", R"rawliteral(
+    // HOMEPAGE
+server.on("/", HTTP_GET, []() {
+
+    server.send(200, "text/html", R"rawliteral(
 
 <!DOCTYPE html>
 <html lang="en">
@@ -355,33 +356,40 @@ void setupWebServer(){
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #080d16;
-            color: #e5e7eb;
+            font-family: "Courier New", monospace;
+            background-color: #080b18;
+            background-image:
+                linear-gradient(rgba(0,225,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,225,255,0.035) 1px, transparent 1px);
+            background-size: 35px 35px;
+            color: #e6faff;
             min-height: 100vh;
         }
 
         header {
             padding: 24px 7%;
-            border-bottom: 1px solid #1e293b;
+            border-bottom: 1px solid #17465a;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            background: rgba(8,11,24,0.95);
         }
 
         .logo {
             font-size: 20px;
             font-weight: bold;
-            letter-spacing: 2px;
+            letter-spacing: 3px;
         }
 
         .logo span {
-            color: #22c55e;
+            color: #00e5ff;
+            text-shadow: 0 0 12px #00e5ff;
         }
 
         .status {
-            color: #22c55e;
-            font-size: 13px;
+            color: #00ff9c;
+            font-size: 12px;
+            letter-spacing: 2px;
         }
 
         main {
@@ -391,21 +399,25 @@ void setupWebServer(){
         }
 
         .welcome {
-            margin-bottom: 35px;
+            margin-bottom: 40px;
         }
 
         .welcome h1 {
             font-size: 32px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
+            text-shadow: 0 0 15px rgba(0,229,255,0.3);
         }
 
         .welcome p {
-            color: #94a3b8;
+            color: #8ba9bd;
+            line-height: 1.7;
         }
 
         .section-title {
-            margin-bottom: 18px;
-            font-size: 17px;
+            margin-bottom: 20px;
+            font-size: 15px;
+            letter-spacing: 3px;
+            color: #00e5ff;
         }
 
         .grid {
@@ -415,55 +427,105 @@ void setupWebServer(){
         }
 
         .card {
-            background: #111827;
-            border: 1px solid #263449;
-            border-radius: 12px;
+            background: rgba(13,22,42,0.95);
+            border: 1px solid #17465a;
+            border-radius: 4px;
             padding: 24px;
-            transition: 0.2s;
+            transition: 0.25s;
+            box-shadow: 0 0 15px rgba(0,229,255,0.04);
         }
 
         .card:hover {
-            border-color: #22c55e;
-            transform: translateY(-3px);
+            border-color: #00e5ff;
+            transform: translateY(-4px);
+            box-shadow: 0 0 18px rgba(0,229,255,0.16);
         }
 
         .card-label {
-            color: #94a3b8;
-            font-size: 13px;
+            color: #8ba9bd;
+            font-size: 11px;
             margin-bottom: 15px;
+            letter-spacing: 2px;
         }
 
         .card-value {
-            font-size: 25px;
+            font-size: 24px;
             font-weight: bold;
+            color: #00e5ff;
         }
 
         .online {
-            color: #22c55e;
+            color: #00ff9c;
+        }
+
+        .diagnostics {
+            margin-top: 45px;
+        }
+
+        .nav-card {
+            display: block;
+            text-decoration: none;
+            color: #e6faff;
+        }
+
+        .nav-card .card-value {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .nav-card p {
+            color: #8ba9bd;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .upload .card-value {
+            color: #ff4fd8;
+        }
+
+        .upload:hover {
+            border-color: #ff4fd8;
+            box-shadow: 0 0 18px rgba(255,79,216,0.16);
         }
 
         .camera {
-            margin-top: 35px;
+            margin-top: 45px;
         }
 
         .camera-preview {
-            background: #111827;
-            border: 1px dashed #334155;
-            border-radius: 12px;
+            background: rgba(13,22,42,0.95);
+            border: 1px dashed #a855f7;
             min-height: 220px;
             display: flex;
             justify-content: center;
             align-items: center;
-            color: #64748b;
+            color: #a855f7;
             text-align: center;
             padding: 20px;
+        }
+
+        .camera-preview p {
+            color: #8ba9bd;
+            margin-top: 8px;
         }
 
         footer {
             text-align: center;
             padding: 35px;
-            color: #64748b;
-            font-size: 12px;
+            color: #526d83;
+            font-size: 11px;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .welcome h1 {
+                font-size: 25px;
+            }
         }
 
     </style>
@@ -492,11 +554,18 @@ void setupWebServer(){
 
             <p>
                 Embedded systems monitoring and network diagnostics.
+                <br>
+                Command Center // ESP32-WROOM
             </p>
 
         </section>
 
-        <h2 class="section-title">System Overview</h2>
+
+        <!-- SYSTEM OVERVIEW -->
+
+        <h2 class="section-title">
+            SYSTEM OVERVIEW
+        </h2>
 
         <section class="grid">
 
@@ -522,17 +591,79 @@ void setupWebServer(){
 
         </section>
 
+
+        <!-- NETWORK DIAGNOSTICS -->
+
+        <section class="diagnostics">
+
+            <h2 class="section-title">
+                NETWORK DIAGNOSTICS
+            </h2>
+
+            <div class="grid">
+
+                <a href="/download-test" class="card nav-card">
+
+                    <div class="card-label">
+                        MODULE 01
+                    </div>
+
+                    <div class="card-value">
+                        DOWNLOAD TEST →
+                    </div>
+
+                    <p>
+                        Measure incoming network throughput
+                        and inspect HTTP diagnostics.
+                    </p>
+
+                </a>
+
+
+                <a href="/upload-test" class="card nav-card upload">
+
+                    <div class="card-label">
+                        MODULE 02
+                    </div>
+
+                    <div class="card-value">
+                        UPLOAD TEST →
+                    </div>
+
+                    <p>
+                        Measure outgoing network throughput.
+                        Module under development.
+                    </p>
+
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- CAMERA MODULE -->
+
         <section class="camera">
 
-            <h2 class="section-title">Camera Module</h2>
+            <h2 class="section-title">
+                CAMERA MODULE
+            </h2>
 
             <div class="camera-preview">
 
                 <div>
+
                     <h3>CAMERA FEED</h3>
-                    <br>
-                    <p>Camera stream will appear here.</p>
-                    <p>ESP32-S3 connection pending.</p>
+
+                    <p>
+                        Camera stream will appear here.
+                    </p>
+
+                    <p>
+                        ESP32-S3 connection pending.
+                    </p>
+
                 </div>
 
             </div>
@@ -541,9 +672,11 @@ void setupWebServer(){
 
     </main>
 
+
     <footer>
         ESP ENGINEERING LAB | EMBEDDED SYSTEMS PROJECT
     </footer>
+
 
     <script>
 
@@ -561,8 +694,11 @@ void setupWebServer(){
                     Math.round(data.free_heap / 1024) + ' KB';
 
             } catch (error) {
+
                 console.log('Status update failed');
+
             }
+
 
             try {
 
@@ -570,24 +706,27 @@ void setupWebServer(){
                 const data = await response.json();
 
                 document.getElementById('rssi').textContent =
-                    data.rssi + ' dBm';
+                    data.rssi === null ? '-- dBm' : data.rssi + ' dBm';
 
             } catch (error) {
+
                 console.log('WiFi update failed');
+
             }
 
         }
 
         updateDashboard();
+
         setInterval(updateDashboard, 1000);
 
     </script>
 
 </body>
-
 </html>
 
     )rawliteral");
+
 });
 
     //system status page
@@ -623,253 +762,396 @@ void setupWebServer(){
 
     
 
-    server.on("/download-test", HTTP_GET, []()
-              { server.send(200, "text/html", R"rawliteral(
+    server.on("/download-test", HTTP_GET, []() {
 
-    <!DOCTYPE html>
-    <html lang="en">
+    server.send(200, "text/html", R"rawliteral(
 
-    <head>
+<!DOCTYPE html>
+<html lang="en">
 
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head>
 
-        <title>Network Diagnostics | ESP Engineering Lab</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Download Test | ESP Engineering Lab</title>
 
     <style>
 
-    * { 
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    body {
-        background: #080d16;
-        color: #e5e7eb;
-        font-family: Arial, sans-serif;
-        padding: 30px;
-    }
+        body {
+            background: #080b18;
+            background-image:
+                linear-gradient(rgba(0,225,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,225,255,0.035) 1px, transparent 1px);
+            background-size: 35px 35px;
+            color: #e6faff;
+            font-family: "Courier New", monospace;
+            padding: 30px;
+        }
 
-    header {
-        border-bottom: 1px solid #263449;
-        padding-bottom: 20px;
-        margin-bottom: 35px;
-    }
+        header {
+            border-bottom: 1px solid #17465a;
+            padding-bottom: 20px;
+            margin-bottom: 35px;
+        }
 
-    .logo {
-        font-size: 20px;
-        font-weight: bold;
-        letter-spacing: 2px;
-    }
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 3px;
+        }
 
-    .logo span {
-        color: #22c55e;
-    }
+        .logo span {
+            color: #00e5ff;
+            text-shadow: 0 0 12px #00e5ff;
+        }
 
-    .subtitle {
-        color: #94a3b8;
-        margin-top: 12px;
-    }
+        .subtitle {
+            color: #8ba9bd;
+            margin-top: 12px;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
 
-    .main {
-        max-width: 1100px;
-        margin: auto;
-    }
+        .main {
+            max-width: 1100px;
+            margin: auto;
+        }
 
-    h1 {
-        margin-bottom: 10px;
-    }
+        h1 {
+            margin-bottom: 12px;
+            font-size: 30px;
+        }
 
-    .description {
-        color: #94a3b8;
-        margin-bottom: 30px;
-    }
+        .description {
+            color: #8ba9bd;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
 
-    .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 18px;
-    }
+        .section-title {
+            color: #00e5ff;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 18px;
+        }
 
-    .card {
-        background: #111827;
-        border: 1px solid #263449;
-        border-radius: 12px;
-        padding: 23px;
-    }
+        .url-panel {
+            background: #0d162a;
+            border: 1px solid #17465a;
+            padding: 22px;
+            margin-bottom: 25px;
+        }
 
-    .label {
-        color: #94a3b8;
-        font-size: 12px;
-        margin-bottom: 15px;
-    }
+        .url-panel label {
+            display: block;
+            color: #00e5ff;
+            margin-bottom: 13px;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
 
-    .value {
-        font-size: 25px;
-        font-weight: bold;
-        overflow-wrap: anywhere;
-    }
+        .url-panel input {
+            width: 100%;
+            padding: 14px;
+            background: #080b18;
+            border: 1px solid #176078;
+            color: #00ff9c;
+            font-family: "Courier New", monospace;
+            font-size: 14px;
+            outline: none;
+        }
 
-    .green {
-        color: #22c55e;
-    }
+        .url-panel input:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0,229,255,0.2);
+        }
 
-    .red {
-        color: #ef4444;
-    }
+        .url-panel p {
+            margin-top: 12px;
+            color: #8ba9bd;
+            font-size: 12px;
+        }
 
-    button {
-        background: #16a34a;
-        color: white;
-        border: none;
-        padding: 14px 25px;
-        border-radius: 8px;
-        font-weight: bold;
-        cursor: pointer;
-        margin: 25px 0;
-    }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 18px;
+        }
 
-    button:hover {
-        background: #15803d;
-    }   
+        .card {
+            background: rgba(13,22,42,0.95);
+            border: 1px solid #17465a;
+            padding: 23px;
+        }
 
-    button:disabled {
-        opacity: 0.5;
-        cursor: wait;
-    }
+        .label {
+            color: #8ba9bd;
+            font-size: 11px;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
 
-    .logs {
-        background: #050a12;
-        border: 1px solid #263449;
-        border-radius: 12px;
-        padding: 22px;
-        margin-top: 20px;
-    }
+        .value {
+            font-size: 23px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
 
-    .logs h2 {
-        margin-bottom: 18px;
-    }
+        .green {
+            color: #00ff9c;
+        }
 
-    pre {
-        color: #22c55e;
-        font-family: Consolas, monospace;
-        font-size: 13px;
-        line-height: 1.8;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-    }
+        .cyan {
+            color: #00e5ff;
+        }
 
-    footer {
-        text-align: center;
-        color: #64748b;
-        margin-top: 40px;
-        font-size: 12px;
-    }   
+        .red {
+            color: #ff4d6d;
+        }
+
+        button {
+            background: #00d9f5;
+            color: #080b18;
+            border: none;
+            padding: 15px 28px;
+            font-family: "Courier New", monospace;
+            font-weight: bold;
+            letter-spacing: 2px;
+            cursor: pointer;
+            margin: 25px 0;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #00ff9c;
+            box-shadow: 0 0 18px rgba(0,255,156,0.25);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .logs {
+            background: #050a12;
+            border: 1px solid #17465a;
+            padding: 22px;
+            margin-top: 20px;
+        }
+
+        .logs h2 {
+            color: #00e5ff;
+            margin-bottom: 18px;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        pre {
+            color: #00ff9c;
+            font-family: "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .back {
+            display: inline-block;
+            color: #00e5ff;
+            text-decoration: none;
+            margin-top: 30px;
+            font-size: 13px;
+        }
+
+        .back:hover {
+            color: #00ff9c;
+        }
+
+        footer {
+            text-align: center;
+            color: #526d83;
+            margin-top: 45px;
+            font-size: 11px;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 18px;
+            }
+        }
 
     </style>
 
-    </head>
+</head>
 
-    <body>
+<body>
 
-        <header>
+<header>
 
-            <div class="logo">
-                ESP <span>ENGINEERING</span> LAB
-            </div>
+    <div class="logo">
+        ESP <span>ENGINEERING</span> LAB
+    </div>
 
-            <div class="subtitle">
-                NETWORKDIAGNOSTICS MODULE
-            </div>
+    <div class="subtitle">
+        NETWORK DIAGNOSTICS // MODULE 01
+    </div>
 
-        </header>
+</header>
 
-    <main>
 
-        <h1>Download Speed Test</h1>
+<main class="main">
 
-        <p class="description">
-            ESP32 network throughput measurement and diagnostics.
+    <h1>Download Speed Test</h1>
+
+    <p class="description">
+        Network throughput measurement and HTTP diagnostics.
+        <br>
+        ESP32-WROOM // INCOMING DATA
+    </p>
+
+
+    <h2 class="section-title">
+        TEST CONFIGURATION
+    </h2>
+
+
+    <section class="url-panel">
+
+        <label for="testUrl">
+            DOWNLOAD TARGET URL
+        </label>
+
+        <input
+            type="url"
+            id="testUrl"
+            placeholder="http://192.168.0.X:8000/1MB.bin"
+            autocomplete="url"
+        >
+
+        <p>
+            Enter an HTTP URL pointing to a downloadable file.
         </p>
 
-        <section class="grid">
+    </section>
 
-<div class="card">
-<div class="label">TEST STATUS</div>
-<div class="value" id="valid">NOT TESTED</div>
-</div>
 
-<div class="card">
-<div class="label">DOWNLOAD SPEED</div>
-<div class="value green" id="speed">-- Mbps</div>
-</div>
+    <h2 class="section-title">
+        TEST RESULTS
+    </h2>
 
-<div class="card">
-<div class="label">DATA RECEIVED</div>
-<div class="value" id="bytes">--</div>
-</div>
 
-<div class="card">
-<div class="label">EXPECTED SIZE</div>
-<div class="value" id="length">--</div>
-</div>
+    <section class="grid">
 
-<div class="card">
-<div class="label">HTTP RESPONSE</div>
-<div class="value" id="http">--</div>
-</div>
+        <div class="card">
+            <div class="label">TEST STATUS</div>
+            <div class="value cyan" id="valid">NOT TESTED</div>
+        </div>
 
-<div class="card">
-<div class="label">ELAPSED TIME</div>
-<div class="value" id="time">-- ms</div>
-</div>
+        <div class="card">
+            <div class="label">DOWNLOAD SPEED</div>
+            <div class="value green" id="speed">-- Mbps</div>
+        </div>
 
-<div class="card">
-<div class="label">WIFI STATUS</div>
-<div class="value" id="wifi">--</div>
-</div>
+        <div class="card">
+            <div class="label">DATA RECEIVED</div>
+            <div class="value" id="bytes">--</div>
+        </div>
 
-<div class="card">
-<div class="label">ESP32 IP</div>
-<div class="value" id="ip">--</div>
-</div>
+        <div class="card">
+            <div class="label">EXPECTED SIZE</div>
+            <div class="value" id="length">--</div>
+        </div>
 
-<div class="card">
-<div class="label">HTTP ERROR</div>
-<div class="value" id="error">None</div>
-</div>
+        <div class="card">
+            <div class="label">HTTP RESPONSE</div>
+            <div class="value" id="http">--</div>
+        </div>
 
-<div class="card">
-<div class="label">DOWNLOAD TARGET</div>
-<div class="value" id="target" style="font-size:13px">--</div>
-</div>
+        <div class="card">
+            <div class="label">ELAPSED TIME</div>
+            <div class="value" id="time">-- ms</div>
+        </div>
 
-</section>
+        <div class="card">
+            <div class="label">WIFI STATUS</div>
+            <div class="value" id="wifi">--</div>
+        </div>
 
-<button id="runButton" onclick="runTest()">
-RUN TEST
-</button>
+        <div class="card">
+            <div class="label">ESP32 IP</div>
+            <div class="value" id="ip">--</div>
+        </div>
 
-<section class="logs">
+        <div class="card">
+            <div class="label">HTTP ERROR</div>
+            <div class="value" id="error">None</div>
+        </div>
 
-<h2>LIVE DIAGNOSTICS / SERIAL LOG</h2>
+        <div class="card">
+            <div class="label">DOWNLOAD TARGET</div>
+            <div class="value" id="target" style="font-size:12px">--</div>
+        </div>
 
-<pre id="logs">Waiting for test...</pre>
+    </section>
 
-</section>
+
+    <button id="runButton" onclick="runTest()">
+        RUN TEST
+    </button>
+
+
+    <section class="logs">
+
+        <h2>DIAGNOSTICS / SERIAL LOG</h2>
+
+        <pre id="logs">Waiting for test...</pre>
+
+    </section>
+
+
+    <a href="/" class="back">
+        ← RETURN TO DASHBOARD
+    </a>
 
 </main>
 
+
 <footer>
-ESP ENGINEERING LAB | NETWORK MONITORING
+    ESP ENGINEERING LAB | NETWORK MONITORING
 </footer>
+
 
 <script>
 
 async function runTest() {
 
     const button = document.getElementById("runButton");
+
+    const url = document.getElementById("testUrl").value.trim();
+
+    if (!url) {
+
+        document.getElementById("logs").textContent =
+            "ERROR: Enter a download URL first.";
+
+        return;
+    }
+
+    if (!url.startsWith("http://")) {
+
+        document.getElementById("logs").textContent =
+            "ERROR: This version supports HTTP URLs only.";
+
+        return;
+    }
 
     button.disabled = true;
     button.textContent = "TEST RUNNING...";
@@ -879,7 +1161,9 @@ async function runTest() {
 
     try {
 
-        const response = await fetch("/download-test/run");
+        const response = await fetch(
+            "/download-test/run?url=" + encodeURIComponent(url)
+        );
 
         const data = await response.json();
 
@@ -928,15 +1212,15 @@ async function runTest() {
 
     button.disabled = false;
     button.textContent = "RUN TEST AGAIN";
+
 }
 
 </script>
 
 </body>
 </html>
-        
-
-)rawliteral"); });
+    )rawliteral");
+});
 
     server.on("/download-test/run", HTTP_GET, []() {
 
