@@ -1032,7 +1032,7 @@ server.on("/", HTTP_GET, []() {
         <input
             type="url"
             id="testUrl"
-            placeholder="http://192.168.0.X:8000/1MB.bin"
+            placeholder="http://YOUR_PC_IP:8000/1MB.bin"
             autocomplete="url"
         >
 
@@ -1254,6 +1254,68 @@ async function runTest() {
         server.send(200, "application/json", json);
 
     });
+
+    // UPLOAD TEST PLACEHOLDER
+
+server.on("/upload-test", HTTP_GET, []() {
+
+    server.send(200, "text/html", R"rawliteral(
+
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Upload Test</title>
+
+    <style>
+
+        body {
+            background: #080b18;
+            color: #e6faff;
+            font-family: "Courier New", monospace;
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        h1 {
+            color: #ff4fd8;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: #8ba9bd;
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: #00e5ff;
+            text-decoration: none;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>UPLOAD MODULE</h1>
+
+    <p>STATUS: UNDER DEVELOPMENT</p>
+
+    <p>Outgoing network throughput testing.</p>
+
+    <a href="/">← RETURN TO DASHBOARD</a>
+
+</body>
+
+</html>
+
+    )rawliteral");
+
+});
 
     server.begin();
 
