@@ -210,7 +210,7 @@ void runDownloadTest() {
 
     downloadESPIP = WiFi.localIP().toString();
 
-    const char* testUrl = "http://YOUR-PC-IP:8000/1MB.bin"; 
+    const char* testUrl = DOWNLOAD_TEST_URL; 
 
     addDownloadLog("[DOWNLOAD] Starting test...");
 
