@@ -5,7 +5,6 @@
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
-
 #include <WebServer.h>
 
 WebServer server(80);
@@ -16,11 +15,11 @@ WebServer server(80);
 #define OLED_SDA 21
 #define OLED_SCL 22
 
-int currentRSSI = 0;                //Stores the latest RSSI measurement.
-bool rssiValid = false;             //Tells whether we have a valid measurement.
+int currentRSSI = 0;
+bool rssiValid = false;
 
-unsigned long lastWiFiSample = 0;   //Tracks when we last measured the signal.
-unsigned long WiFiSampleId = 0;     // increments each time we take a new sample, used to track if the sample is still valid.
+unsigned long lastWiFiSample = 0;
+unsigned long WiFiSampleId = 0;
 
 bool backendOnline = false;
 bool cameraOnline = false;
@@ -52,7 +51,13 @@ int bufferIndex = 0;
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
+
+// =====================================
+// OLED DASHBOARD
+// =====================================
+
 void showDashboard() {
+
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
     display.setTextSize(1);
@@ -79,12 +84,15 @@ void showDashboard() {
     display.print("WIFI: ");
 
     if (wifiConnected && rssiValid) {
+
         display.print("ONLINE ");
-        display.print(currentRSSI); //Received Signal Strength Indicator
+        display.print(currentRSSI);
         display.println("dBm");
-    } 
-    else {
+
+    } else {
+
         display.println("OFFLINE");
+
     }
 
     display.setCursor(0, 56);
@@ -93,8 +101,14 @@ void showDashboard() {
     display.display();
 }
 
-void processSerial(){
-    while (Serial.available()){
+
+// =====================================
+// SERIAL COMMUNICATION
+// =====================================
+
+void processSerial() {
+
+    while (Serial.available()) {
 
         char c = Serial.read();
 
@@ -102,32 +116,50 @@ void processSerial(){
 
             serialBuffer[bufferIndex] = '\0';
 
-            if (strcmp(serialBuffer, "BACKEND:ONLINE") == 0) {  //strcmp() compares the received message against our protocol.
+            if (strcmp(serialBuffer, "BACKEND:ONLINE") == 0) {
+
                 backendOnline = true;
+
             }
 
             else if (strcmp(serialBuffer, "BACKEND:OFFLINE") == 0) {
+
                 backendOnline = false;
+
             }
 
             else if (strcmp(serialBuffer, "CAMERA:ONLINE") == 0) {
+
                 cameraOnline = true;
                 Serial.println("CAMERA ONLINE");
+
             }
 
             else if (strcmp(serialBuffer, "CAMERA:OFFLINE") == 0) {
+
                 cameraOnline = false;
                 Serial.println("CAMERA OFFLINE");
+
             }
 
             bufferIndex = 0;
+
         }
 
         else if (bufferIndex < sizeof(serialBuffer) - 1) {
+
             serialBuffer[bufferIndex++] = c;
+
         }
+
     }
+
 }
+
+
+// =====================================
+// WIFI CONNECTION
+// =====================================
 
 void connectWiFi() {
 
@@ -140,10 +172,10 @@ void connectWiFi() {
     while (WiFi.status() != WL_CONNECTED && attempts < 20) {
 
         delay(500);
-
         Serial.print(".");
 
         attempts++;
+
     }
 
     if (WiFi.status() == WL_CONNECTED) {
@@ -160,11 +192,20 @@ void connectWiFi() {
         wifiConnected = false;
 
         Serial.println("\nWIFI CONNECTION FAILED");
+
     }
+
 }
 
-void updateWifiMetrics(){
-    if (WiFi.status() == WL_CONNECTED){
+
+// =====================================
+// WIFI METRICS
+// =====================================
+
+void updateWifiMetrics() {
+
+    if (WiFi.status() == WL_CONNECTED) {
+
         wifiConnected = true;
 
         currentRSSI = WiFi.RSSI();
@@ -172,11 +213,19 @@ void updateWifiMetrics(){
 
         WiFiSampleId++;
 
-    } else{
+    } else {
+
         wifiConnected = false;
         rssiValid = false;
+
     }
+
 }
+
+
+// =====================================
+// DOWNLOAD LOGGING
+// =====================================
 
 void addDownloadLog(String message) {
 
@@ -184,12 +233,18 @@ void addDownloadLog(String message) {
 
     downloadLog += message + "\n";
 
-    // Keep the log from growing indefinitely
     if (downloadLog.length() > 3000) {
+
         downloadLog.remove(0, 1000);
+
     }
+
 }
 
+
+// =====================================
+// DOWNLOAD TEST
+// =====================================
 
 void runDownloadTest() {
 
@@ -210,7 +265,7 @@ void runDownloadTest() {
 
     downloadESPIP = WiFi.localIP().toString();
 
-    downloadTargetUrl = DOWNLOAD_TEST_URL; 
+    downloadTargetUrl = DOWNLOAD_TEST_URL;
 
     addDownloadLog("[DOWNLOAD] Starting test...");
 
@@ -228,6 +283,7 @@ void runDownloadTest() {
 
         downloadTestRunning = false;
         return;
+
     }
 
     HTTPClient http;
@@ -242,6 +298,7 @@ void runDownloadTest() {
 
         downloadTestRunning = false;
         return;
+
     }
 
     unsigned long startTime = millis();
@@ -283,17 +340,24 @@ void runDownloadTest() {
                 int bytesRead = stream->readBytes(buffer, bytesToRead);
 
                 if (bytesRead > 0) {
+
                     downloadBytes += bytesRead;
+
                 }
 
             } else {
+
                 delay(1);
+
             }
 
             if (downloadContentLength > 0 &&
                 downloadBytes >= (unsigned long)downloadContentLength) {
+
                 break;
+
             }
+
         }
 
         downloadElapsedMs = millis() - startTime;
@@ -324,24 +388,35 @@ void runDownloadTest() {
             downloadError = "Incomplete download";
 
             addDownloadLog("[DOWNLOAD] ERROR: Incomplete download");
+
         }
+
     }
 
     http.end();
 
     downloadTestRunning = false;
+
 }
 
-void setupWebServer(){
-    // HOMEPAGE
-server.on("/", HTTP_GET, []() {
 
-    server.send(200, "text/html", R"rawliteral(
+// =====================================
+// WEB SERVER
+// =====================================
+
+void setupWebServer() {
+
+    // HOMEPAGE
+
+    server.on("/", HTTP_GET, []() {
+
+        server.send(200, "text/html", R"rawliteral(
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -488,44 +563,59 @@ server.on("/", HTTP_GET, []() {
             box-shadow: 0 0 18px rgba(255,79,216,0.16);
         }
 
+        /* CAMERA MODULE */
+
         .camera {
             margin-top: 45px;
         }
 
         .camera-preview {
-            background: rgba(13,22,42,0.95);
-            border: 1px dashed #a855f7;
-            min-height: 220px;
+            position: relative;
+            background: #050a12;
+            border: 1px solid #17465a;
+            min-height: 260px;
             display: flex;
             justify-content: center;
             align-items: center;
-            color: #a855f7;
-            text-align: center;
-            padding: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,229,255,0.08);
         }
 
-        .camera-preview p {
-            color: #8ba9bd;
-            margin-top: 8px;
+        .camera-preview img {
+            display: block;
+            width: 100%;
+            max-height: 550px;
+            object-fit: contain;
         }
 
-        footer {
+        .camera-status {
+            padding: 12px;
+            color: #00e5ff;
+            font-size: 12px;
+            letter-spacing: 2px;
             text-align: center;
-            padding: 35px;
-            color: #526d83;
+        }
+
+        .camera-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .camera-indicator {
+            color: #ff4d6d;
             font-size: 11px;
             letter-spacing: 2px;
         }
 
-        @media (max-width: 600px) {
-            header {
-                flex-direction: column;
-                gap: 15px;
-            }
-
-            .welcome h1 {
-                font-size: 25px;
-            }
+        footer {
+            text-align: center;
+            color: #526d83;
+            margin-top: 45px;
+            padding: 20px;
+            font-size: 11px;
+            letter-spacing: 2px;
         }
 
     </style>
@@ -560,7 +650,6 @@ server.on("/", HTTP_GET, []() {
 
         </section>
 
-
         <!-- SYSTEM OVERVIEW -->
 
         <h2 class="section-title">
@@ -591,7 +680,6 @@ server.on("/", HTTP_GET, []() {
 
         </section>
 
-
         <!-- NETWORK DIAGNOSTICS -->
 
         <section class="diagnostics">
@@ -619,7 +707,6 @@ server.on("/", HTTP_GET, []() {
 
                 </a>
 
-
                 <a href="/upload-test" class="card nav-card upload">
 
                     <div class="card-label">
@@ -641,30 +728,33 @@ server.on("/", HTTP_GET, []() {
 
         </section>
 
-
         <!-- CAMERA MODULE -->
 
         <section class="camera">
 
-            <h2 class="section-title">
-                CAMERA MODULE
-            </h2>
+            <div class="camera-header">
+
+                <h2 class="section-title">
+                    CAMERA MODULE // LIVE FEED
+                </h2>
+
+                <div class="camera-indicator" id="cameraStatus">
+                    ● DISCONNECTED
+                </div>
+
+            </div>
 
             <div class="camera-preview">
 
-                <div>
-
-                    <h3>CAMERA FEED</h3>
-
-                    <p>
-                        Camera stream will appear here.
-                    </p>
-
-                    <p>
-                        ESP32-S3 connection pending.
-                    </p>
-
+                <div id="cameraPlaceholder" class="camera-status">
+                    WAITING FOR CAMERA CONNECTION...
                 </div>
+
+                <img
+                    id="cameraStream"
+                    style="display:none;"
+                    alt="ESP32-S3 Live Camera Stream"
+                >
 
             </div>
 
@@ -672,13 +762,15 @@ server.on("/", HTTP_GET, []() {
 
     </main>
 
-
     <footer>
         ESP ENGINEERING LAB | EMBEDDED SYSTEMS PROJECT
     </footer>
 
-
     <script>
+
+        // =====================================
+        // DASHBOARD DATA
+        // =====================================
 
         async function updateDashboard() {
 
@@ -698,7 +790,6 @@ server.on("/", HTTP_GET, []() {
                 console.log('Status update failed');
 
             }
-
 
             try {
 
@@ -720,28 +811,99 @@ server.on("/", HTTP_GET, []() {
 
         setInterval(updateDashboard, 1000);
 
+
+        // =====================================
+        // CAMERA STREAM MODULE
+        // =====================================
+
+        const cameraIP = CAMERA_STREAM_URL;
+
+        const cameraStream =
+            document.getElementById("cameraStream");
+
+        const cameraStatus =
+            document.getElementById("cameraStatus");
+
+        const cameraPlaceholder =
+            document.getElementById("cameraPlaceholder");
+
+
+        function startCameraStream() {
+
+            cameraStatus.textContent = "● CONNECTING...";
+            cameraStatus.style.color = "#00e5ff";
+
+            cameraStream.src = cameraIP;
+
+        }
+
+
+        cameraStream.onload = function() {
+
+            cameraStream.style.display = "block";
+
+            cameraPlaceholder.style.display = "none";
+
+            cameraStatus.textContent = "● STREAM ONLINE";
+            cameraStatus.style.color = "#00ff9c";
+
+        };
+
+
+        cameraStream.onerror = function() {
+
+            cameraStream.style.display = "none";
+
+            cameraPlaceholder.style.display = "block";
+
+            cameraPlaceholder.textContent =
+                "CAMERA CONNECTION LOST";
+
+            cameraStatus.textContent = "● DISCONNECTED";
+            cameraStatus.style.color = "#ff4d6d";
+
+        };
+
+
+        startCameraStream();
+
     </script>
 
 </body>
 </html>
 
-    )rawliteral");
+        )rawliteral");
 
-});
+    });
 
-    //system status page
-    server.on("/status", HTTP_GET, [](){
+
+    // =====================================
+    // SYSTEM STATUS
+    // =====================================
+
+    server.on("/status", HTTP_GET, []() {
+
         String json = "{";
+
         json += "\"status\":\"online\",";
         json += "\"cpu_mhz\":" + String(getCpuFrequencyMhz()) + ",";
         json += "\"free_heap\":" + String(ESP.getFreeHeap());
+
         json += "}";
+
         server.send(200, "application/json", json);
+
     });
 
-    //wifi diagnostics page
-    server.on("/wifi", HTTP_GET, [](){
+
+    // =====================================
+    // WIFI DIAGNOSTICS
+    // =====================================
+
+    server.on("/wifi", HTTP_GET, []() {
+
         String json = "{";
+
         json += "\"connected\":";
         json += wifiConnected ? "true" : "false";
 
@@ -751,20 +913,24 @@ server.on("/", HTTP_GET, []() {
 
         json += ",\"rssi\":";
         json += rssiValid ? String(currentRSSI) : "null";
-        
+
         json += ",\"sample_id\":";
         json += String(WiFiSampleId);
 
         json += "}";
 
         server.send(200, "application/json", json);
+
     });
 
-    
+
+    // =====================================
+    // DOWNLOAD TEST PAGE
+    // =====================================
 
     server.on("/download-test", HTTP_GET, []() {
 
-    server.send(200, "text/html", R"rawliteral(
+        server.send(200, "text/html", R"rawliteral(
 
 <!DOCTYPE html>
 <html lang="en">
@@ -983,9 +1149,11 @@ server.on("/", HTTP_GET, []() {
         }
 
         @media (max-width: 600px) {
+
             body {
                 padding: 18px;
             }
+
         }
 
     </style>
@@ -1143,6 +1311,7 @@ async function runTest() {
             "ERROR: Enter a download URL first.";
 
         return;
+
     }
 
     if (!url.startsWith("http://")) {
@@ -1151,6 +1320,7 @@ async function runTest() {
             "ERROR: This version supports HTTP URLs only.";
 
         return;
+
     }
 
     button.disabled = true;
@@ -1219,8 +1389,15 @@ async function runTest() {
 
 </body>
 </html>
-    )rawliteral");
-});
+
+        )rawliteral");
+
+    });
+
+
+    // =====================================
+    // DOWNLOAD TEST EXECUTION
+    // =====================================
 
     server.on("/download-test/run", HTTP_GET, []() {
 
@@ -1255,11 +1432,14 @@ async function runTest() {
 
     });
 
+
+    // =====================================
     // UPLOAD TEST PLACEHOLDER
+    // =====================================
 
-server.on("/upload-test", HTTP_GET, []() {
+    server.on("/upload-test", HTTP_GET, []() {
 
-    server.send(200, "text/html", R"rawliteral(
+        server.send(200, "text/html", R"rawliteral(
 
 <!DOCTYPE html>
 <html>
@@ -1313,19 +1493,30 @@ server.on("/upload-test", HTTP_GET, []() {
 
 </html>
 
-    )rawliteral");
+        )rawliteral");
 
-});
+    });
+
 
     server.begin();
 
-    Serial.println("HTTP SEREVER STARTED !");
+    Serial.println("HTTP SERVER STARTED!");
+
     Serial.println("Open at: http://");
+
     Serial.println(WiFi.localIP());
+
 }
 
+
+// =====================================
+// SETUP
+// =====================================
+
 void setup() {
+
     Serial.begin(115200);
+
     delay(1000);
 
     Serial.println("OLED TEST START");
@@ -1336,33 +1527,49 @@ void setup() {
     Serial.println("Using SCL = 22");
 
     if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+
         Serial.println("OLED NOT FOUND!");
+
         while (true) {
+
             delay(1000);
+
         }
+
     }
 
     Serial.println("OLED FOUND!");
 
     // WHITE SCREEN
+
     display.clearDisplay();
+
     display.fillScreen(SSD1306_WHITE);
+
     display.display();
 
     Serial.println("WHITE SCREEN");
+
     delay(3000);
 
     // TEXT TEST
+
     display.clearDisplay();
 
     display.setTextColor(SSD1306_WHITE);
+
     display.setTextSize(2);
+
     display.setCursor(0, 0);
+
     display.println("WORKS !!!");
 
     display.setTextSize(1);
+
     display.setCursor(0, 30);
+
     display.println("ESP32 OLED");
+
     display.println("TEST SUCCESS");
 
     display.display();
@@ -1373,153 +1580,43 @@ void setup() {
 
     updateWifiMetrics();
 
-    if(WiFi.status() == WL_CONNECTED){
+    if (WiFi.status() == WL_CONNECTED) {
+
         setupWebServer();
+
     }
+
 }
+
+
+// =====================================
+// MAIN LOOP
+// =====================================
 
 void loop() {
 
     processSerial();
+
     server.handleClient();
 
     // Update WiFi metrics every second
+
     if (millis() - lastWiFiSample >= 1000) {
+
         lastWiFiSample = millis();
+
         updateWifiMetrics();
+
     }
 
+    // Refresh OLED every second
 
     if (millis() - lastRefresh >= 1000) {
+
         lastRefresh = millis();
+
         showDashboard();
+
     }
 
 }
-
-
-/*
-
-
-throughput formula = Mbps = (bytes * 8) / (time in seconds * 1,000,000)
-
-
-| Component             | Status |
-| ESP32-WROOM           | Working |
-| OLED display          | Working |
-| Wi-Fi connection      | Working |
-| RSSI monitoring       | Working |
-| HTTP server           | Working |
-| Web dashboard         | Working |
-| CPU monitoring        | Working |
-| Heap monitoring       | Working |
-| Download measurement  | Not implemented |
-| Upload measurement    | Not implemented |
-| Latency measurement   | Not implemented |
-| Camera capture        | Previously working |
-| Live streaming        | Pending   |
-
-
-NETWORK LAB
-    │
-    ├── Wi-Fi scanner
-    ├── IP information
-    ├── signal strength
-    └── network diagnostics
-          ↓
-CYBERSECURITY LAB
-    │
-    ├── device/network inventory
-    ├── service diagnostics
-    ├── packet/network telemetry
-    └── defensive security experiments
-          ↓
-ESP ENGINEERING LAB
-    │
-    ├── OLED UI
-    ├── buttons/input
-    ├── sensors
-    ├── camera
-    └── modular applications
-
-
-
-┌────────────────┐
-│ ESP ENGINEERING│
-│                │
-│ CPU: 240 MHz   │
-│ HEAP: 287 KB   │
-│ PSRAM: 8 MB    │
-│ WiFi: ON       │
-│                │
-│ [SYSTEM READY] │
-└────────────────┘
-
-
-
-#include <Arduino.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
-
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 64
-#define OLED_SDA 21
-#define OLED_SCL 22
-
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-
-// Example 32x32 bitmap
-const unsigned char globeBitmap[] PROGMEM = {
-  0x00,0x00,0x00,0x00,
-  0x00,0x7E,0x00,0x00,
-  0x01,0xFF,0x80,0x00,
-  0x03,0xC3,0xC0,0x00,
-  0x07,0x81,0xE0,0x00,
-  0x0F,0x00,0xF0,0x00,
-  0x1E,0x00,0x78,0x00,
-  0x3C,0x00,0x3C,0x00,
-  0x78,0x00,0x1E,0x00,
-  0x70,0x00,0x0E,0x00,
-  0x60,0x00,0x06,0x00,
-  0x60,0x00,0x06,0x00,
-  0x60,0x00,0x06,0x00,
-  0x70,0x00,0x0E,0x00,
-  0x78,0x00,0x1E,0x00,
-  0x3C,0x00,0x3C,0x00,
-  0x1E,0x00,0x78,0x00,
-  0x0F,0x00,0xF0,0x00,
-  0x07,0x81,0xE0,0x00,
-  0x03,0xC3,0xC0,0x00,
-  0x01,0xFF,0x80,0x00,
-  0x00,0x7E,0x00,0x00
-};
-
-void setup() {
-  Serial.begin(115200);
-
-  Wire.begin(OLED_SDA, OLED_SCL);
-
-  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
-    Serial.println("OLED NOT FOUND!");
-    while (true) delay(1000);
-  }
-
-  display.clearDisplay();
-
-  // Draw the mini picture in the center
-  display.drawBitmap(
-    32, 11,          // X, Y position
-    globeBitmap,
-    80, 54,          // width, height
-    SSD1306_WHITE
-  );
-
-  display.display();
-}
-
-void loop() {
-}
-
-
-*/
