@@ -601,12 +601,73 @@ void setupWebServer() {
             justify-content: space-between;
             align-items: center;
             margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .camera-indicator {
             color: #ff4d6d;
             font-size: 11px;
             letter-spacing: 2px;
+        }
+
+        .camera-controls {
+            background: #0d162a;
+            border: 1px solid #17465a;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .camera-controls label {
+            display: block;
+            color: #00e5ff;
+            font-size: 11px;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .camera-input-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .camera-controls input {
+            flex: 1;
+            min-width: 200px;
+            padding: 13px;
+            background: #080b18;
+            border: 1px solid #176078;
+            color: #00ff9c;
+            font-family: "Courier New", monospace;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .camera-controls input:focus {
+            border-color: #00e5ff;
+        }
+
+        .camera-controls button {
+            padding: 13px 20px;
+            background: #00d9f5;
+            color: #080b18;
+            border: none;
+            font-family: "Courier New", monospace;
+            font-weight: bold;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .camera-controls button:hover {
+            background: #00ff9c;
+        }
+
+        .camera-help {
+            color: #8ba9bd;
+            font-size: 11px;
+            margin-top: 12px;
+            line-height: 1.6;
         }
 
         footer {
@@ -616,6 +677,19 @@ void setupWebServer() {
             padding: 20px;
             font-size: 11px;
             letter-spacing: 2px;
+        }
+
+        @media (max-width: 600px) {
+
+            .camera-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .camera-controls button {
+                width: 100%;
+            }
+
         }
 
     </style>
@@ -744,10 +818,43 @@ void setupWebServer() {
 
             </div>
 
+            <div class="camera-controls">
+
+                <label for="cameraAddress">
+                    ESP32-S3 CAMERA ADDRESS
+                </label>
+
+                <div class="camera-input-row">
+
+                    <input
+                        type="text"
+                        id="cameraAddress"
+                        placeholder="http://CAMERA_IP"
+                        autocomplete="off"
+                    >
+
+                    <button onclick="connectCamera()">
+                        CONNECT CAMERA
+                    </button>
+
+                    <button onclick="disconnectCamera()">
+                        DISCONNECT
+                    </button>
+
+                </div>
+
+                <p class="camera-help">
+                    Enter the camera's base address. The /stream endpoint
+                    is added automatically. Your address is saved only
+                    in this browser, not in the firmware.
+                </p>
+
+            </div>
+
             <div class="camera-preview">
 
                 <div id="cameraPlaceholder" class="camera-status">
-                    WAITING FOR CAMERA CONNECTION...
+                    ENTER CAMERA ADDRESS TO START STREAMING
                 </div>
 
                 <img
@@ -816,8 +923,6 @@ void setupWebServer() {
         // CAMERA STREAM MODULE
         // =====================================
 
-        const cameraIP = CAMERA_STREAM_URL;
-
         const cameraStream =
             document.getElementById("cameraStream");
 
@@ -827,16 +932,100 @@ void setupWebServer() {
         const cameraPlaceholder =
             document.getElementById("cameraPlaceholder");
 
+        const cameraAddress =
+            document.getElementById("cameraAddress");
 
-        function startCameraStream() {
 
-            cameraStatus.textContent = "● CONNECTING...";
-            cameraStatus.style.color = "#00e5ff";
+        // Load previously saved address from this browser
 
-            cameraStream.src = cameraIP;
+        const savedCameraAddress =
+            localStorage.getItem("espCameraAddress");
+
+        if (savedCameraAddress) {
+
+            cameraAddress.value = savedCameraAddress;
 
         }
 
+
+        // CONNECT CAMERA
+
+        function connectCamera() {
+
+            let address = cameraAddress.value.trim();
+
+            if (!address) {
+
+                cameraStatus.textContent = "● ADDRESS REQUIRED";
+
+                cameraPlaceholder.textContent =
+                    "ENTER THE ESP32-S3 CAMERA ADDRESS";
+
+                return;
+
+            }
+
+            try {
+
+                const parsedURL = new URL(address);
+
+                if (parsedURL.protocol !== "http:") {
+
+                    throw new Error("HTTP required");
+
+                }
+
+                // Remove trailing slashes
+
+                address = address.replace(/\/+$/, "");
+
+                // Add /stream automatically
+
+                if (!address.endsWith("/stream")) {
+
+                    address += "/stream";
+
+                }
+
+            } catch (error) {
+
+                cameraStatus.textContent = "● INVALID ADDRESS";
+
+                cameraPlaceholder.textContent =
+                    "ENTER A VALID HTTP CAMERA ADDRESS";
+
+                return;
+
+            }
+
+
+            // Save address locally in the browser
+
+            localStorage.setItem(
+                "espCameraAddress",
+                cameraAddress.value.trim()
+            );
+
+
+            cameraStatus.textContent = "● CONNECTING...";
+
+            cameraStatus.style.color = "#00e5ff";
+
+            cameraPlaceholder.style.display = "block";
+
+            cameraPlaceholder.textContent =
+                "CONNECTING TO ESP32-S3 CAMERA...";
+
+            cameraStream.style.display = "none";
+
+            // Start MJPEG stream
+
+            cameraStream.src = address;
+
+        }
+
+
+        // STREAM LOADED
 
         cameraStream.onload = function() {
 
@@ -845,10 +1034,13 @@ void setupWebServer() {
             cameraPlaceholder.style.display = "none";
 
             cameraStatus.textContent = "● STREAM ONLINE";
+
             cameraStatus.style.color = "#00ff9c";
 
         };
 
+
+        // STREAM ERROR
 
         cameraStream.onerror = function() {
 
@@ -860,12 +1052,39 @@ void setupWebServer() {
                 "CAMERA CONNECTION LOST";
 
             cameraStatus.textContent = "● DISCONNECTED";
+
             cameraStatus.style.color = "#ff4d6d";
 
         };
 
 
-        startCameraStream();
+        // DISCONNECT CAMERA
+
+        function disconnectCamera() {
+
+            cameraStream.src = "";
+
+            cameraStream.style.display = "none";
+
+            cameraPlaceholder.style.display = "block";
+
+            cameraPlaceholder.textContent =
+                "CAMERA DISCONNECTED";
+
+            cameraStatus.textContent = "● DISCONNECTED";
+
+            cameraStatus.style.color = "#ff4d6d";
+
+        }
+
+
+        // Automatically reconnect if an address was saved
+
+        if (savedCameraAddress) {
+
+            connectCamera();
+
+        }
 
     </script>
 
@@ -1490,7 +1709,6 @@ async function runTest() {
     <a href="/">← RETURN TO DASHBOARD</a>
 
 </body>
-
 </html>
 
         )rawliteral");
@@ -1620,3 +1838,5 @@ void loop() {
     }
 
 }
+
+
