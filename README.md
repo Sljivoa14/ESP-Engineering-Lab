@@ -50,7 +50,7 @@ The long-term goal is to build a connected engineering lab where multiple ESP32 
 | Free heap monitoring | 🟢 |
 | Wi-Fi RSSI monitoring | 🟢 |
 | Synchronized OLED/browser RSSI | 🟢 |
-| Independent camera streaming | 🟢 |
+| Independent camera streaming | 🟡/ 🟢|
 | Download speed testing | 🟡 |
 | Upload speed testing | ⏳ |
 | Camera stream integration into web dashboard | ⏳ |
